@@ -4,6 +4,7 @@
  */
 
 #ifdef __ORCAC__
+#include <ctype.h>
 #include <coniogs.h>
 #include <apple2gs.h>
 #else
@@ -446,10 +447,54 @@ unsigned long input_select_file_new_custom(void)
   return atol(c);
 }
 
+#ifdef __ORCAC__
+#define EXTENSION_SIZE 5 // ".2mg" and its terminator
+
+static bool has_extension(const char *name, const char *extension)
+{
+  size_t len = strlen(name), extension_len = strlen(extension);
+
+  if (len < extension_len)
+    return false;
+  for (name += len - extension_len; *name; name++, extension++)
+    if (tolower(*name) != *extension)
+      return false;
+  return true;
+}
+
+void input_select_file_new_name(char *c)
+{
+  input_line(0,22,0,c,NEW_NAME_SIZE - EXTENSION_SIZE,false);
+  if (c[0] == 0)
+    return;
+
+  // The firmware mounts an image without a 2MG header only under one of these names
+  if (system_create_type == NEW_DISK_TYPE_2MG)
+  {
+    if (!has_extension(c, ".2mg"))
+      strcat(c, ".2mg");
+  }
+  else if (!has_extension(c, ".po") && !has_extension(c, ".hdv")
+           && !has_extension(c, ".do") && !has_extension(c, ".dsk"))
+    strcat(c, system_create_type == NEW_DISK_TYPE_PO ? ".po" : ".do");
+}
+
+// Naming a slot's new image leaves the old one mounted, and CONFIG then takes
+// the new one for mounted. Create mode does this once the disk exists.
+static void empty_slot(unsigned char ds)
+{
+  if (!create && deviceSlots[ds].file[0])
+    fuji_unmount_disk_image(ds);
+}
+#else /* ! __ORCAC__ */
 void input_select_file_new_name(char *c)
 {
   input_line(0,22,0,c,NEW_NAME_SIZE - 1,false);
 }
+
+// No room for this on the 6502
+#define empty_slot(ds)
+#endif /* __ORCAC__ */
 
 SSSubState input_select_slot_choose(void)
 {
@@ -484,11 +529,13 @@ SSSubState input_select_slot_choose(void)
     case 'r':
     case KEY_RETURN:
       selected_device_slot=bar_get_device();
+      empty_slot(selected_device_slot);
       mode = FUJI_DISK_MODE_READ;
       return SS_DONE;
     case 'W':
     case 'w':
       selected_device_slot=bar_get_device();
+      empty_slot(selected_device_slot);
       mode = FUJI_DISK_MODE_WRITE;
       return SS_DONE;
     case KEY_UP_ARROW:

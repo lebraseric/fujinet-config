@@ -5,6 +5,7 @@
 #ifdef __ORCAC__
 #include <stdlib.h>
 #include <texttool.h>
+#include <coniogs.h>
 #else
 #include <conio.h>
 #include <apple2.h>
@@ -24,9 +25,33 @@ extern uint8_t sp_is_init;
 extern uint8_t sp_dispatch_address[2];
 #endif
 
+#ifdef __ORCAC__
+/* A slot that failed to mount keeps its file name but has lost its host */
+static void report_failed_mounts(void)
+{
+  uint8_t i;
+  bool failed = false;
+
+  for (i = 0; i < FUJI_MAX_DISKS; i++)
+    if (deviceSlots[i].file[0] && deviceSlots[i].hostSlot == 0xFF)
+    {
+      cprintf("\r\nCOULD NOT MOUNT DRIVE %d", i + 1);
+      deviceSlots[i].file[0] = 0;
+      failed = true;
+    }
+
+  if (failed)
+  {
+    cputs("\r\n\r\nPress any key to exit.");
+    cgetc();
+  }
+}
+#endif /* __ORCAC__ */
+
 void system_boot(void)
 {
 #ifdef __ORCAC__
+  report_failed_mounts();
   sp_done();
 #ifndef BUILD_A2CDA
   WriteChar(0x8c);  // Clear screen
@@ -114,7 +139,16 @@ bool system_create_new(uint8_t selected_host_slot, uint8_t selected_device_slot,
   nd->hostSlot = selected_host_slot;
   nd->numBlocks = selected_size;
   strcpy(nd->filename, path);
+#ifdef __ORCAC__
+  if (!fuji_create_new(nd))
+    return false;
+  // The slot's old image is still mounted. This also empties the slot, which
+  // the caller fills in next.
+  fuji_unmount_disk_image(selected_device_slot);
+  return true;
+#else
   return fuji_create_new(nd);
+#endif
 }
 
 void system_list_devs(void)
