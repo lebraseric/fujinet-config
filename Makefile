@@ -3,7 +3,9 @@ PRODUCT = config
 PLATFORMS += adam
 PLATFORMS += apple2
 
-# Require special toolchains
+# Need ORCA/C under Golden Gate, and a fujinet-lib with the apple2gs platform,
+# not in a release yet:
+#   make FUJINET_LIB=<fujinet-lib checkout> apple2cda/r2r apple2gs/r2r
 #PLATFORMS += apple2cda
 #PLATFORMS += apple2gs
 
@@ -56,6 +58,11 @@ ifeq ($(PLATFORM),apple2)
 SRC_DIRS += src/apple2/hgr
 endif
 
+# Not a combo: that would let a missing apple2gs fujinet-lib fall back to the cc65 one.
+ifneq ($(filter apple2cda apple2gs,$(PLATFORM)),)
+SRC_DIRS += src/apple2
+endif
+
 # FUJINET_LIB can be
 # - a version number such as 4.7.6
 # - a directory which contains the libs for each platform
@@ -69,6 +76,7 @@ FUJINET_LIB = 5.1.1
 # Define extra dirs ("combos") that expand with a platform.
 # Format: platform+=combo1,combo2
 PLATFORM_COMBOS = \
+  apple2cda+=apple2gs \
   c64+=commodore \
   atarixe+=atari \
   msxrom+=msx \
@@ -200,6 +208,37 @@ $(SPBOOT_DISK): $(SPBOOT_SRC) $(SPBOOT_CFG) | $(R2R_PD)
 	mkdir -p $(BUILD_DIR)/apple2/spboot
 	ca65 -o $(BUILD_DIR)/apple2/spboot/spboot.o $(SPBOOT_SRC)
 	ld65 -C $(SPBOOT_CFG) -o $@ $(BUILD_DIR)/apple2/spboot/spboot.o
+
+########################################
+# Apple IIgs customization
+
+# apple2gs is an ORCA shell utility, apple2cda a classic desk accessory. The
+# prefix header puts the #pragma cda in every source, as the linker starts from
+# the first one. __APPLE2__ must stay undefined: fujinet-lib takes it for cc65.
+CFLAGS_EXTRA_APPLE2GS = -DBUILD_APPLE2 cc=-p\"src:apple2gs:orcac.h\"
+CFLAGS_EXTRA_APPLE2CDA = $(CFLAGS_EXTRA_APPLE2GS) -DBUILD_A2CDA
+# ORCA/C does not look for a header beside the header that includes it
+EXTRA_INCLUDE_APPLE2GS = src src/apple2gs
+EXTRA_INCLUDE_APPLE2CDA = $(EXTRA_INCLUDE_APPLE2GS)
+
+# macOS has an unrelated ac command, so prefer a downloaded AppleCommander
+A2GS_AC_JAR = $(firstword $(wildcard dist.apple2/AppleCommander-ac-*.jar))
+A2GS_AC = $(if $(A2GS_AC_JAR),java -jar $(A2GS_AC_JAR),ac)
+
+# $1 == file type
+# $2 == name on the disk
+define a2gs-disk
+	iix chtyp -t $1 $(EXECUTABLE)
+	rm -f $(R2R_PD)/$(PRODUCT_BASE).po
+	$(A2GS_AC) -pro140 $(R2R_PD)/$(PRODUCT_BASE).po FUJINET
+	$(A2GS_AC) -p $(R2R_PD)/$(PRODUCT_BASE).po $2 $1 < $(EXECUTABLE)
+endef
+
+apple2gs/executable-post::
+	$(call a2gs-disk,exe,CONFIG)
+
+apple2cda/executable-post::
+	$(call a2gs-disk,cda,FUJI.DA)
 
 ########################################
 # Atari customization

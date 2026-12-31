@@ -18,6 +18,7 @@ void cputcxy (unsigned char x, unsigned char y, char c);
 void cputs (const char* s);
 void cputsxy (unsigned char x, unsigned char y, const char* s);
 int cprintf (const char* format, ...);
+unsigned char kbhit (void);
 char cgetc (void);
 unsigned char revers (unsigned char onoff);
 void chline (unsigned char length);

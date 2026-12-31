@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-extern uint8_t sp_payload[1024];
+extern uint8_t sp_payload[];
 
 int8_t sp_status(uint8_t dest, uint8_t statcode);
 void sp_list_devs(void);

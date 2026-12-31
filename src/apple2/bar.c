@@ -13,7 +13,12 @@
 #include <conio.h>
 #endif
 
+/* The screen line's address is 16 bits, and ORCA/C pointers are 32 */
+#ifdef __ORCAC__
+#define CURRENT_LINE ((char *)*(uint16_t *)0x28)
+#else
 #define CURRENT_LINE (*(char**)0x28)
+#endif
 
 extern bool screenDeviceSmartport;
 /**
@@ -102,7 +107,7 @@ void bar_down(void)
 /**
  * Jump to bar slot
  */
-void bar_jump(unsigned char i)
+void bar_jump(uint_fast8_t i)
 {
   bar_oldi = bar_i;
   bar_i = i;
@@ -113,7 +118,7 @@ void bar_jump(unsigned char i)
  * Get current bar position
  * @return bar index
  */
-unsigned char bar_get(void)
+uint_fast8_t bar_get(void)
 {
   return bar_i;
 }

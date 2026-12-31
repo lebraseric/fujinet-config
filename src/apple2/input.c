@@ -144,6 +144,10 @@ unsigned char input_handle_joystick(void)
   joy_last = v;
   return key;
 }
+#else /* __ORCAC__ */
+void input_joystick_init(void)
+{
+}
 #endif /* __ORCAC__ */
 
 /**
@@ -628,10 +632,12 @@ HDSubState input_hosts_and_devices_hosts(void)
     bar_up();
     selected_host_slot = bar_get();
     return HD_HOSTS;
+#ifndef __ORCAC__
   case 'l':
   case 'L':
     mount_and_boot_lobby();
     return HD_HOSTS;
+#endif
   case KEY_DOWN_ARROW:
   case 'm':
   case 'M':
@@ -711,10 +717,12 @@ HDSubState input_hosts_and_devices_devices(void)
       selected_device_slot=bar_get_device();
       hosts_and_devices_long_filename();
       return HD_DEVICES;
+#ifndef __ORCAC__
     case 'l':
     case 'L':
       mount_and_boot_lobby();
       return HD_HOSTS;
+#endif
     case KEY_DOWN_ARROW:
     case 'm':
     case 'M':
@@ -792,7 +800,7 @@ WSSubState input_set_wifi_select(void)
     }
 }
 
-void input_line_hosts_and_devices_host_slot(unsigned char i, unsigned char o, char *c)
+void input_line_hosts_and_devices_host_slot(uint_fast8_t i, uint_fast8_t o, char *c)
 {
     bar_clear(false);
     input_line(2,i+1,o,c,32,false);

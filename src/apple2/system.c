@@ -2,7 +2,10 @@
 #include "sp.h"
 #include "../globals.h"
 #include <string.h>
-#ifndef __ORCAC__
+#ifdef __ORCAC__
+#include <stdlib.h>
+#include <texttool.h>
+#else
 #include <conio.h>
 #include <apple2.h>
 #include <peekpoke.h>
@@ -13,8 +16,10 @@ uint8_t system_create_type;
 /* Big enough to double as system_create_new()'s NewDisk; nothing else is using it then */
 char response[sizeof(NewDisk)];
 
-#ifndef __ORCAC__
 // From FujiNet Lib
+#ifdef __ORCAC__
+extern void sp_done(void);
+#else
 extern uint8_t sp_is_init;
 extern uint8_t sp_dispatch_address[2];
 #endif

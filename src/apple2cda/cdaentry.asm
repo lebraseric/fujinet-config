@@ -40,14 +40,7 @@ keepStack       lda     >$000100,x
                 bpl     keepStack
                 pla
                 tcs
-; sp_is_init and sp_fuji_id are initialized at CDA loading.
-; When run again, these 2 static variables keep their previous
-; value and so MUST be reset to 0                
-                short   m
-                stz     sp_is_init      
-                stz     sp_fuji_id
-                long    m
-                jsl     main            carry is clear if large stack available
+                jsl     CDAmain         carry is clear if large stack available
                 php
                 php
                 pla

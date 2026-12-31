@@ -25,6 +25,16 @@ extern uint8_t sp_fuji_id;
 
 DiskII_SlotDrive diskii_slotdrive[MAX_DISKII];
 
+#ifdef __ORCAC__
+
+/* The search turns drive motors on, which is not safe while GS/OS is running */
+bool diskii_found(void)
+{
+  return false;
+}
+
+#else /* ! __ORCAC__ */
+
 static uint8_t find_diskii(uint8_t start_slot)
 {
   uint16_t offset;
@@ -149,5 +159,7 @@ bool diskii_found()
   
   return false;
 }
+
+#endif /* __ORCAC__ */
 
 #endif /* BUILD_APPLE2 */

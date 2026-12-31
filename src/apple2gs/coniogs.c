@@ -13,7 +13,8 @@
 #include <coniogs.h>
 #include <apple2gs.h>
 
-static char buffer[121];
+/* Holds the longest line cprintf() gets: a 224 character path and a filter */
+static char buffer[288];
 static unsigned char x;
 
 /* Functions from conio */
@@ -98,6 +99,12 @@ int cprintf (const char* format, ...)
   cputs(buffer);
 }
 
+unsigned char kbhit (void)
+/* Return true if there's a key waiting, return false if not */
+{
+  return PEEK(0xc000) >= 128;
+}
+
 char cgetc (void)
 /* Return a character from the keyboard. If there is no character available,
 ** the function waits until the user does press a key. No cursor displayed.
@@ -143,6 +150,8 @@ void chlinexy (unsigned char x, unsigned char y, unsigned char length)
 void cclear (unsigned char length)
 /* Clear part of a line (write length spaces). */
 {
+  if (!length)
+    return;
   memset(buffer, 0xa0, length-1);
   buffer[length-1] = '\0';
   WriteCString(buffer);

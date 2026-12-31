@@ -16,6 +16,10 @@
 #include <coniogs.h>
 #include <apple2gs.h>
 #include <texttool.h>
+#ifndef BUILD_A2CDA
+#include "../system.h"
+#include <present.h>
+#endif
 #else
 #include <conio.h>
 #include <apple2.h>
@@ -44,6 +48,13 @@
 // $E0..$FF Inverse  Lowercase Letters
 
 #define STATUS_BAR 21
+
+// On the IIgs, CONFIG returns to GS/OS instead of booting
+#ifdef __ORCAC__
+#define EXIT_MENU ":Exit\r\n"
+#else
+#define EXIT_MENU ":Boot\r\n"
+#endif
 
 #define UNUSED(x) (void)(x);
 
@@ -132,6 +143,11 @@ void screen_init(void)
   #endif
   screenDeviceSmartport = true;
   clrscr();
+  #if defined(__ORCAC__) && !defined(BUILD_A2CDA)
+    // CDAmain() does this for the desk accessory, which can't exit from here
+    if (!fujinet_present())
+      system_boot();
+  #endif
   #ifndef __ORCAC__
     POKE(0x2000,0x00); // \
     POKE(0x2001,0x00); //  > Overwrite JMP
@@ -485,12 +501,10 @@ void screen_hosts_and_devices_hosts(void)
   screen_print_menu("C","onfig ");
   screen_print_menu("TAB",":Drives ");
   screen_print_menu("S","pDevs ");
-  screen_print_menu("L","obby ");
-  #ifdef __ORCAC__
-    screen_print_menu("ESC",":Exit\r\n");
-  #else
-    screen_print_menu("ESC",":Boot\r\n");
+  #ifndef __ORCAC__
+    screen_print_menu("L","obby ");
   #endif
+  screen_print_menu("ESC",EXIT_MENU);
   if (diskii_found())
     screen_print_menu("D", "rives toggle (SP or DiskII)");
 }
@@ -523,8 +537,10 @@ void screen_hosts_and_devices_devices(void)
   screen_print_menu("R","ead only  ");
   screen_print_menu("W","rite\r\n");
   screen_print_menu("TAB",":Host slots  ");
-  screen_print_menu("L","obby ");
-  screen_print_menu("ESC", ":Boot\r\n");
+  #ifndef __ORCAC__
+    screen_print_menu("L","obby ");
+  #endif
+  screen_print_menu("ESC", EXIT_MENU);
   if (diskii_found())
   screen_print_menu("D", "rives toggle (SP or DiskII)");
 }
@@ -541,17 +557,17 @@ void screen_hosts_and_devices_devices_selected(char selected_slot)
   screen_print_menu("R","ead only  ");
   screen_print_menu("W","rite\r\n");
   screen_print_menu("TAB",":Host slots  ");
-  screen_print_menu("ESC", ":Boot\r\n");
+  screen_print_menu("ESC", EXIT_MENU);
   if (diskii_found())
     screen_print_menu("D", "rives toggle (SP or DiskII)");
 }
 
-void screen_hosts_and_devices_clear_host_slot(unsigned char i)
+void screen_hosts_and_devices_clear_host_slot(uint_fast8_t i)
 {
   cclearxy(1,i+1,39);
 }
 
-void screen_hosts_and_devices_edit_host_slot(unsigned char i)
+void screen_hosts_and_devices_edit_host_slot(uint_fast8_t i)
 {
   cclearxy(0,STATUS_BAR,120);
   gotoxy(0,STATUS_BAR); cprintf("Edit the host name for slot %d\r\nPress [RETURN] when done.", i + 1);
@@ -571,15 +587,24 @@ void screen_perform_copy(char *sh, char *p, char *dh, char *dp)
 static const char * const info_labels[] = {
   "SSID: ", "Hostname: ", "IP: ", "Netmask: ", "DNS: ", "MAC: ", "BSSID: ", "FNVer: "
 };
+// ORCA/C can't take offsetof() in an initializer
+#ifdef __ORCAC__
+static const char * const info_fields[] = {
+#define INFO_FIELD(member) adapterConfigExt.member
+#define INFO_TEXT(acx, i) info_fields[i]
+#else
 static const uint8_t info_fields[] = {
-  offsetof(AdapterConfigExtended, ssid),
-  offsetof(AdapterConfigExtended, hostname),
-  offsetof(AdapterConfigExtended, sLocalIP),
-  offsetof(AdapterConfigExtended, sNetmask),
-  offsetof(AdapterConfigExtended, sDnsIP),
-  offsetof(AdapterConfigExtended, sMacAddress),
-  offsetof(AdapterConfigExtended, sBssid),
-  offsetof(AdapterConfigExtended, fn_version)
+#define INFO_FIELD(member) offsetof(AdapterConfigExtended, member)
+#define INFO_TEXT(acx, i) ((char *)acx + info_fields[i])
+#endif
+  INFO_FIELD(ssid),
+  INFO_FIELD(hostname),
+  INFO_FIELD(sLocalIP),
+  INFO_FIELD(sNetmask),
+  INFO_FIELD(sDnsIP),
+  INFO_FIELD(sMacAddress),
+  INFO_FIELD(sBssid),
+  INFO_FIELD(fn_version)
 };
 
 void screen_show_info_extended(bool printerEnabled, AdapterConfigExtended* acx)
@@ -592,8 +617,8 @@ void screen_show_info_extended(bool printerEnabled, AdapterConfigExtended* acx)
   cputsxy(3,5," F U J I N E T      C O N F I G ");
   revers(false);
   gotoxy(0,8);
-  for (i = 0; i < sizeof(info_fields); i++)
-    cprintf("%10s%s\r\n", info_labels[i], (char *)acx + info_fields[i]);
+  for (i = 0; i < sizeof(info_fields) / sizeof(info_fields[0]); i++)
+    cprintf("%10s%s\r\n", info_labels[i], INFO_TEXT(acx, i));
   cprintf("%10s%s\r\n","CONFIG: ",GIT_VERSION);
 
   gotoxy(6,STATUS_BAR);
@@ -837,7 +862,7 @@ void screen_hosts_and_devices_eject(unsigned char ds)
   bar_jump(bar_get());
 }
 
-void screen_hosts_and_devices_host_slot_empty(unsigned char hs)
+void screen_hosts_and_devices_host_slot_empty(uint_fast8_t hs)
 {
   cputsxy(2,1+hs,empty);
 }
