@@ -51,6 +51,11 @@ ifeq ($(PLATFORM),dragon)
 SRC_DIRS = src src/dragon
 endif
 
+# The boot splash is cc65 assembly, so the Apple IIgs builds can't share its directory.
+ifeq ($(PLATFORM),apple2)
+SRC_DIRS += src/apple2/hgr
+endif
+
 # FUJINET_LIB can be
 # - a version number such as 4.7.6
 # - a directory which contains the libs for each platform
