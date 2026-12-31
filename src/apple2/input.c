@@ -7,6 +7,7 @@
 #include <ctype.h>
 #include <coniogs.h>
 #include <apple2gs.h>
+#include <drives.h>
 #else
 #include <conio.h>
 #include <apple2.h>
@@ -486,6 +487,10 @@ static void empty_slot(unsigned char ds)
   if (!create && deviceSlots[ds].file[0])
     fuji_unmount_disk_image(ds);
 }
+
+// GS/OS compares a drive with what it last saw there. Unless it looks before
+// the new images are mounted, it takes a swapped disk for the old one.
+#define show_empty_slots() drives_check()
 #else /* ! __ORCAC__ */
 void input_select_file_new_name(char *c)
 {
@@ -494,6 +499,7 @@ void input_select_file_new_name(char *c)
 
 // No room for this on the 6502
 #define empty_slot(ds)
+#define show_empty_slots()
 #endif /* __ORCAC__ */
 
 SSSubState input_select_slot_choose(void)
@@ -653,6 +659,7 @@ HDSubState input_hosts_and_devices_hosts(void)
     else
       return HD_HOSTS;
   case KEY_ESCAPE: // ESC
+    show_empty_slots();
     return HD_DONE;
   case 'C':
   case 'c':
@@ -781,6 +788,7 @@ HDSubState input_hosts_and_devices_devices(void)
       hosts_and_devices_long_filename();
       return HD_DEVICES;
     case KEY_ESCAPE: // ESC
+      show_empty_slots();
       return HD_DONE;
     case 'D':
     case 'd':

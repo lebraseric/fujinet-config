@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <texttool.h>
 #include <coniogs.h>
+#include <drives.h>
 #else
 #include <conio.h>
 #include <apple2.h>
@@ -53,6 +54,7 @@ void system_boot(void)
 #ifdef __ORCAC__
   report_failed_mounts();
   sp_done();
+  drives_check(); // the disks just mounted
 #ifndef BUILD_A2CDA
   WriteChar(0x8c);  // Clear screen
   WriteChar(0x92);  // Set 80 col
